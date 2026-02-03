@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tower of Hanoi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom animations if needed */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .bounce {
+            animation: bounce 1s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
+            50% { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,0.2,1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-sky-100 font-sans text-slate-800 flex flex-col items-center py-6 px-4 selection:bg-none">
+
+    <!-- Header -->
+    <div class="text-center mb-6">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-sky-600 mb-2 drop-shadow-sm">Tower of Hanoi</h1>
+        <p id="game-message" class="text-slate-600 text-sm sm:text-base bg-white/50 px-4 py-2 rounded-full inline-block min-h-[2.5rem] flex items-center justify-center">
+            Drag a disk or click to move!
+        </p>
+    </div>
+
+    <!-- Controls & Info -->
+    <div class="flex flex-wrap gap-4 justify-center items-center mb-8 w-full max-w-2xl">
+        <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-200">
+            <span class="font-bold text-slate-500">Moves:</span>
+            <span id="move-count" class="text-xl font-bold text-sky-600">0</span>
+        </div>
+
+        <div class="flex items-center gap-2 bg-white px-2 py-1 rounded-xl shadow-sm border border-slate-200">
+            <button id="btn-decrease" class="w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+                -
+            </button>
+            <span id="disk-count-display" class="px-2 font-medium text-sm text-slate-600">
+                3 Disks
+            </span>
+            <button id="btn-increase" class="w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+                +
+            </button>
+        </div>
+
+        <button id="btn-reset" class="flex items-center gap-2 bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-xl shadow-sm transition-colors font-semibold">
+            <i data-lucide="refresh-ccw" width="18" height="18"></i> Reset
+        </button>
+    </div>
+
+    <!-- Game Area -->
+    <div class="relative bg-white p-4 sm:p-8 rounded-3xl shadow-xl w-full max-w-4xl border-4 border-slate-200">
+        
+        <!-- Win Overlay -->
+        <div id="win-overlay" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-[2px] rounded-3xl fade-in">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl text-center border-4 border-yellow-400 transform scale-110">
+                <div class="flex justify-center mb-4">
+                    <i data-lucide="trophy" class="text-yellow-400 bounce" width="64" height="64"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Great Job!</h2>
+                <p id="win-message" class="text-slate-600 mb-6">You finished in 0 moves.</p>
+                <button onclick="resetGame()" class="bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105">
+                    Play Again
+                </button>
+            </div>
+        </div>
+
+        <!-- Rods Container -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-8 h-64 items-end">
+            <!-- Rods will be generated here -->
+            <div id="rod-A" class="rod relative flex flex-col items-center justify-end h-full cursor-pointer rounded-xl transition-all duration-200 hover:bg-slate-50 border-transparent border-4">
+                <div class="absolute bottom-0 w-3 sm:w-4 h-48 bg-slate-300 rounded-t-lg z-0 pointer-events-none"></div>
+                <div class="absolute -bottom-8 font-bold text-slate-400 uppercase tracking-widest text-sm pointer-events-none">Rod A</div>
+                <div class="disk-container flex flex-col-reverse items-center justify-start h-48 w-full z-10 mb-2 pointer-events-none"></div>
+                <div class="w-full h-3 bg-slate-300 rounded-full z-0 pointer-events-none"></div>
+            </div>
+
+            <div id="rod-B" class="rod relative flex flex-col items-center justify-end h-full cursor-pointer rounded-xl transition-all duration-200 hover:bg-slate-50 border-transparent border-4">
+                <div class="absolute bottom-0 w-3 sm:w-4 h-48 bg-slate-300 rounded-t-lg z-0 pointer-events-none"></div>
+                <div class="absolute -bottom-8 font-bold text-slate-400 uppercase tracking-widest text-sm pointer-events-none">Rod B</div>
+                <div class="disk-container flex flex-col-reverse items-center justify-start h-48 w-full z-10 mb-2 pointer-events-none"></div>
+                <div class="w-full h-3 bg-slate-300 rounded-full z-0 pointer-events-none"></div>
+            </div>
+
+            <div id="rod-C" class="rod relative flex flex-col items-center justify-end h-full cursor-pointer rounded-xl transition-all duration-200 hover:bg-slate-50 border-transparent border-4">
+                <div class="absolute bottom-0 w-3 sm:w-4 h-48 bg-slate-300 rounded-t-lg z-0 pointer-events-none"></div>
+                <div class="absolute -bottom-8 font-bold text-slate-400 uppercase tracking-widest text-sm pointer-events-none">Rod C</div>
+                <div class="disk-container flex flex-col-reverse items-center justify-start h-48 w-full z-10 mb-2 pointer-events-none"></div>
+                <div class="w-full h-3 bg-slate-300 rounded-full z-0 pointer-events-none"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Brief Instructions -->
+    <div class="mt-12 max-w-lg bg-white/60 p-4 rounded-xl text-sm text-slate-600 backdrop-blur-sm">
+        <div class="flex items-center gap-2 mb-2 font-bold text-slate-700">
+            <i data-lucide="info" width="16" height="16"></i> How to Play:
+        </div>
+        <ul class="list-disc list-inside space-y-1 ml-1">
+            <li><strong>Drag & Drop:</strong> Drag the top disk to another rod.</li>
+            <li><strong>Click:</strong> Or click a disk, then click the target rod.</li>
+            <li>Larger disks <strong>cannot</strong> be placed on top of smaller ones.</li>
+        </ul>
+    </div>
+
+    <script>
+        // --- State ---
+        let numDisks = 3;
+        let rods = { A: [], B: [], C: [] };
+        let selectedRodId = null;
+        let moves = 0;
+        let isWon = false;
+        
+        const diskColors = [
+            "bg-red-500",    // 1
+            "bg-orange-500", // 2
+            "bg-yellow-400", // 3
+            "bg-green-500",  // 4
+            "bg-blue-500",   // 5
+            "bg-purple-500", // 6
+            "bg-pink-500",   // 7
+            "bg-indigo-500"  // 8
+        ];
+
+        // --- DOM Elements ---
+        const messageEl = document.getElementById('game-message');
+        const movesEl = document.getElementById('move-count');
+        const diskCountDisplayEl = document.getElementById('disk-count-display');
+        const btnDecrease = document.getElementById('btn-decrease');
+        const btnIncrease = document.getElementById('btn-increase');
+        const btnReset = document.getElementById('btn-reset');
+        const winOverlay = document.getElementById('win-overlay');
+        const winMessage = document.getElementById('win-message');
+        
+        const rodElements = {
+            A: document.getElementById('rod-A'),
+            B: document.getElementById('rod-B'),
+            C: document.getElementById('rod-C')
+        };
+
+        // --- Initialization ---
+        function init() {
+            lucide.createIcons();
+            setupEventListeners();
+            resetGame();
+        }
+
+        function resetGame() {
+            // Reset State
+            rods = {
+                A: Array.from({ length: numDisks }, (_, i) => numDisks - i),
+                B: [],
+                C: []
+            };
+            selectedRodId = null;
+            moves = 0;
+            isWon = false;
+            
+            // Update UI
+            updateUI();
+            updateControls();
+            messageEl.textContent = "Drag a disk or click to move!";
+            winOverlay.classList.add('hidden');
+            
+            // Reset Rod Styles
+            Object.values(rodElements).forEach(el => {
+                el.classList.remove('bg-sky-50', 'ring-4', 'ring-sky-200', 'scale-105');
+                el.classList.add('border-transparent');
+            });
+        }
+
+        function setupEventListeners() {
+            btnDecrease.addEventListener('click', () => {
+                if (numDisks > 3) {
+                    numDisks--;
+                    resetGame();
+                }
+            });
+
+            btnIncrease.addEventListener('click', () => {
+                if (numDisks < 8) {
+                    numDisks++;
+                    resetGame();
+                }
+            });
+
+            btnReset.addEventListener('click', resetGame);
+
+            // Setup Rod Interactions (Click, Drag, Drop)
+            ['A', 'B', 'C'].forEach(rodId => {
+                const el = rodElements[rodId];
+                
+                // Click
+                el.addEventListener('click', () => handleRodClick(rodId));
+                
+                // Drag Over
+                el.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                });
+                
+                // Drop
+                el.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const sourceRodId = e.dataTransfer.getData("sourceRodId");
+                    if (sourceRodId) {
+                        moveDisk(sourceRodId, rodId);
+                    }
+                });
+            });
+        }
+
+        // --- Game Logic ---
+
+        function handleRodClick(rodId) {
+            if (isWon) return;
+
+            if (selectedRodId === null) {
+                // Select Rod
+                if (rods[rodId].length > 0) {
+                    selectedRodId = rodId;
+                    messageEl.textContent = "Where do you want to place it?";
+                    highlightRod(rodId, true);
+                } else {
+                    messageEl.textContent = "This rod is empty!";
+                }
+            } else {
+                // Move Disk or Deselect
+                if (selectedRodId === rodId) {
+                    // Deselect
+                    selectedRodId = null;
+                    messageEl.textContent = "Selection cancelled.";
+                    highlightRod(rodId, false);
+                } else {
+                    // Attempt Move
+                    moveDisk(selectedRodId, rodId);
+                }
+            }
+        }
+
+        function moveDisk(fromRodId, toRodId) {
+            // Clean up visual selection if it was a click move
+            if (selectedRodId) {
+                highlightRod(selectedRodId, false);
+                selectedRodId = null; 
+            }
+
+            if (isWon) return;
+            if (fromRodId === toRodId) return;
+
+            const sourceStack = rods[fromRodId];
+            const destStack = rods[toRodId];
+
+            if (sourceStack.length === 0) return;
+
+            const diskToMove = sourceStack[sourceStack.length - 1];
+            const topDestDisk = destStack.length > 0 ? destStack[destStack.length - 1] : Infinity;
+
+            if (diskToMove < topDestDisk) {
+                // Valid Move
+                sourceStack.pop();
+                destStack.push(diskToMove);
+                moves++;
+                
+                messageEl.textContent = "Good job! Keep going.";
+                
+                // Check Win
+                if (toRodId === 'C' && destStack.length === numDisks) {
+                    isWon = true;
+                    messageEl.textContent = "Hooray! You Won!";
+                    winMessage.textContent = `You finished in ${moves} moves.`;
+                    winOverlay.classList.remove('hidden');
+                }
+            } else {
+                messageEl.textContent = "Oops! You can't place a larger disk on a smaller one.";
+            }
+
+            updateUI();
+        }
+
+        // --- Rendering ---
+
+        function updateControls() {
+            movesEl.textContent = moves;
+            diskCountDisplayEl.textContent = `${numDisks} Disks`;
+            
+            btnDecrease.disabled = numDisks <= 3;
+            btnIncrease.disabled = numDisks >= 8;
+        }
+
+        function highlightRod(rodId, isActive) {
+            const el = rodElements[rodId];
+            if (isActive) {
+                el.classList.add('bg-sky-50', 'ring-4', 'ring-sky-200', 'scale-105');
+                el.classList.remove('border-transparent');
+            } else {
+                el.classList.remove('bg-sky-50', 'ring-4', 'ring-sky-200', 'scale-105');
+                el.classList.add('border-transparent');
+            }
+        }
+
+        function updateUI() {
+            updateControls();
+            
+            // Render disks for each rod
+            ['A', 'B', 'C'].forEach(rodId => {
+                const container = rodElements[rodId].querySelector('.disk-container');
+                container.innerHTML = ''; // Clear current
+
+                rods[rodId].forEach((diskSize, index) => {
+                    const isTopDisk = index === rods[rodId].length - 1;
+                    const disk = document.createElement('div');
+                    
+                    // Style
+                    disk.className = `h-6 sm:h-8 rounded-full border-2 border-white/20 shadow-sm transition-all duration-300 ${diskColors[diskSize - 1]}`;
+                    disk.style.width = `${25 + (diskSize * (70 / numDisks))}%`;
+                    
+                    // Drag attributes (only for top disk)
+                    if (isTopDisk && !isWon) {
+                        disk.classList.add('cursor-grab', 'hover:brightness-110', 'pointer-events-auto');
+                        disk.draggable = true;
+                        
+                        // Drag Events
+                        disk.addEventListener('dragstart', (e) => {
+                            e.stopPropagation(); // Stop event bubbling to Rod click
+                            e.dataTransfer.setData("sourceRodId", rodId);
+                            e.dataTransfer.effectAllowed = "move";
+                            
+                            // Visual feedback
+                            highlightRod(rodId, true);
+                            selectedRodId = rodId; // Sync click state
+
+                            // Ghost image trick: Hide original after browser takes snapshot
+                            setTimeout(() => {
+                                disk.classList.add('opacity-0');
+                            }, 0);
+                        });
+
+                        disk.addEventListener('dragend', (e) => {
+                            disk.classList.remove('opacity-0');
+                            highlightRod(rodId, false);
+                            if (selectedRodId === rodId) selectedRodId = null;
+                        });
+                    }
+
+                    container.appendChild(disk);
+                });
+            });
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
